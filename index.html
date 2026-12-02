@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Resgate seu presente</title>
+<meta name="description" content="Você ganhou um presente! Digite seu e-mail para receber seu convite.">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: #f6f4ff;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    color: #1d1b26;
+  }
+  .card {
+    background: #ffffff;
+    border-radius: 24px;
+    box-shadow: 0 12px 40px rgba(80, 60, 180, 0.12);
+    padding: 48px 40px;
+    max-width: 420px;
+    width: 100%;
+    text-align: center;
+  }
+  .emoji { font-size: 56px; line-height: 1; margin-bottom: 20px; }
+  h1 { font-size: 28px; font-weight: 700; margin-bottom: 12px; letter-spacing: -0.5px; }
+  p.sub { font-size: 16px; color: #5f5b70; line-height: 1.5; margin-bottom: 28px; }
+  .contador {
+    display: inline-block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #6d28d9;
+    background: #ede9fe;
+    border-radius: 999px;
+    padding: 6px 14px;
+    margin-bottom: 24px;
+  }
+  form { display: flex; flex-direction: column; gap: 12px; }
+  input[type="email"] {
+    width: 100%;
+    padding: 14px 16px;
+    font-size: 16px;
+    border: 1.5px solid #ddd9ee;
+    border-radius: 12px;
+    outline: none;
+    transition: border-color 0.15s;
+    background: #fbfaff;
+  }
+  input[type="email"]:focus { border-color: #6d28d9; background: #fff; }
+  button.principal {
+    width: 100%;
+    padding: 15px 16px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    background: #6d28d9;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+  }
+  button.principal:hover { background: #5b21b6; }
+  button.principal:active { transform: scale(0.98); }
+  button.principal:disabled { background: #b8b0d8; cursor: default; transform: none; }
+  .erro { color: #c02626; font-size: 14px; min-height: 18px; }
+  .escondido { display: none; }
+  .hp { position: absolute; left: -9999px; top: -9999px; height: 0; overflow: hidden; }
+  a.botao-link {
+    display: block;
+    width: 100%;
+    padding: 15px 16px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    background: #16a34a;
+    border-radius: 12px;
+    text-decoration: none;
+    margin-top: 16px;
+    transition: background 0.15s;
+  }
+  a.botao-link:hover { background: #15803d; }
+  .nota { font-size: 13px; color: #8a86a0; margin-top: 18px; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <!-- Estado: formulário -->
+    <div id="tela-form">
+      <div class="emoji">🎁</div>
+      <h1>Resgate seu presente</h1>
+      <p class="sub">Você ganhou um presente! Digite seu e-mail para receber o seu convite.</p>
+      <div class="contador" id="contador">Verificando presentes...</div>
+      <form id="form" novalidate>
+        <div class="hp" aria-hidden="true">
+          <label>Empresa <input type="text" name="empresa" id="empresa" tabindex="-1" autocomplete="off"></label>
+        </div>
+        <input type="email" id="email" name="email" placeholder="seu@email.com" autocomplete="email" required>
+        <div class="erro" id="erro"></div>
+        <button type="submit" class="principal" id="botao">Receber meu convite</button>
+      </form>
+    </div>
+
+    <!-- Estado: sucesso -->
+    <div id="tela-sucesso" class="escondido">
+      <div class="emoji">🎉</div>
+      <h1>Parabéns, você resgatou seu presente!</h1>
+      <p class="sub">Toque no botão abaixo para ativar o seu convite:</p>
+      <a class="botao-link" id="link-convite" href="#" target="_blank" rel="noopener">Abrir meu convite</a>
+      <p class="nota">Guarde este link: ele é o seu acesso ao presente.</p>
+    </div>
+
+    <!-- Estado: esgotado -->
+    <div id="tela-esgotado" class="escondido">
+      <div class="emoji">😔</div>
+      <h1>Presentes esgotados</h1>
+      <p class="sub">Infelizmente todos os presentes já foram resgatados.</p>
+    </div>
+  </div>
+
+<script>
+// URL da API (Google Apps Script) — preenchida na publicação
+var API_URL = 'https://script.google.com/macros/s/AKfycbzOnGC_pbEuhtY0zV3J4mJVyTy0KHuN3Ksbgw8gldYzXaqYj-c94AgfA4HpJXBvSvLETQ/exec';
+
+var form = document.getElementById('form');
+var emailEl = document.getElementById('email');
+var erroEl = document.getElementById('erro');
+var botao = document.getElementById('botao');
+var contadorEl = document.getElementById('contador');
+
+function mostrar(id) {
+  ['tela-form', 'tela-sucesso', 'tela-esgotado'].forEach(function (t) {
+    document.getElementById(t).classList.toggle('escondido', t !== id);
+  });
+}
+
+function emailValido(e) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
+}
+
+function atualizarContador() {
+  fetch(API_URL, { method: 'GET' })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (d && d.ok) {
+        if (d.restantes <= 0) {
+          mostrar('tela-esgotado');
+        } else {
+          contadorEl.textContent = 'Restam ' + d.restantes + ' de ' + d.maximo + ' presentes';
+        }
+      } else {
+        contadorEl.textContent = '';
+      }
+    })
+    .catch(function () { contadorEl.textContent = ''; });
+}
+
+form.addEventListener('submit', function (ev) {
+  ev.preventDefault();
+  erroEl.textContent = '';
+  var email = emailEl.value.trim();
+  if (!emailValido(email)) {
+    erroEl.textContent = 'Digite um e-mail válido.';
+    return;
+  }
+  botao.disabled = true;
+  botao.textContent = 'Resgatando...';
+  fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ email: email, empresa: document.getElementById('empresa').value, origem: 'site' })
+  })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (d && d.ok && d.link) {
+        document.getElementById('link-convite').href = d.link;
+        mostrar('tela-sucesso');
+      } else if (d && d.ok) {
+        mostrar('tela-sucesso');
+      } else if (d && d.erro === 'ja_resgatou') {
+        erroEl.textContent = 'Esse e-mail já resgatou um presente.';
+      } else if (d && d.erro === 'esgotado') {
+        mostrar('tela-esgotado');
+      } else if (d && d.erro === 'limite_tentativas') {
+        erroEl.textContent = 'Muitas tentativas. Aguarde um minuto e tente de novo.';
+      } else if (d && d.erro === 'email_invalido') {
+        erroEl.textContent = 'Digite um e-mail válido.';
+      } else {
+        erroEl.textContent = 'Algo deu errado. Tente de novo.';
+      }
+    })
+    .catch(function () {
+      erroEl.textContent = 'Sem conexão. Verifique sua internet e tente de novo.';
+    })
+    .finally(function () {
+      botao.disabled = false;
+      botao.textContent = 'Receber meu convite';
+    });
+});
+
+atualizarContador();
+</script>
+</body>
+</html>
